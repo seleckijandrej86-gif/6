@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор стоимости услуги</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #eef2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .calculator {
+            background-color: #fff;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 350px;
+        }
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            font-size: 20px;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #444;
+        }
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+        .radio-group label {
+            font-weight: normal;
+            display: inline-block;
+            margin-right: 15px;
+            cursor: pointer;
+        }
+        /* Класс для скрытия элементов */
+        .hidden {
+            display: none !important;
+        }
+        #total-result {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #eee;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <h2>Стоимость услуги</h2>
+
+    <!-- Ввод количества -->
+    <div class="form-group">
+        <label for="quantity">Количество:</label>
+        <input type="number" id="quantity" min="1" value="1">
+    </div>
+
+    <!-- Выбор типа услуги (Радиокнопки) -->
+    <div class="form-group radio-group">
+        <label>Тип услуги:</label>
+        <label><input type="radio" name="serviceType" value="type1" checked> Базовый</label>
+        <label><input type="radio" name="serviceType" value="type2"> Расширенный</label>
+        <label><input type="radio" name="serviceType" value="type3"> Премиум</label>
+    </div>
+
+    <!-- Блок с опциями (Селект) - показывается только для type2 -->
+    <div class="form-group hidden" id="options-block">
+        <label for="serviceOption">Дополнительная опция:</label>
+        <select id="serviceOption">
+            <option value="0">Без опции (0 руб.)</option>
+            <option value="500">Опция А (+500 руб.)</option>
+            <option value="1000">Опция Б (+1000 руб.)</option>
+        </select>
+    </div>
+
+    <!-- Блок со свойствами (Чекбокс) - показывается только для type3 -->
+    <div class="form-group hidden" id="property-block">
+        <label>
+            <input type="checkbox" id="serviceProperty"> 
+            Свойство "Срочность" (+1500 руб.)
+        </label>
+    </div>
+
+    <!-- Вывод результата -->
+    <div id="total-result">Итого: 0 руб.</div>
+</div>
+
+<script>
+    // Базовые цены для каждого типа услуги
+    const basePrices = {
+        type1: 1000, // Первый тип
+        type2: 2000, // Второй тип
+        type3: 3000  // Третий тип
+    };
+
+    // Получаем элементы из DOM
+    const quantityInput = document.getElementById('quantity');
+    const radioButtons = document.querySelectorAll('input[name="serviceType"]');
+    
+    const optionsBlock = document.getElementById('options-block');
+    const serviceOption = document.getElementById('serviceOption');
+    
+    const propertyBlock = document.getElementById('property-block');
+    const serviceProperty = document.getElementById('serviceProperty');
+    
+    const resultDiv = document.getElementById('total-result');
+
+    // Функция обновления видимости элементов
+    function updateUI() {
+        // Находим выбранную
+
+
+радиокнопку
+        let selectedType = 'type1';
+        radioButtons.forEach(radio => {
+            if (radio.checked) selectedType = radio.value;
+        });
+
+        // Логика отображения по заданию:
+        // type1 - скрыто всё
+        // type2 - только селект
+        // type3 - только чекбокс
+        if (selectedType === 'type2') {
+            optionsBlock.classList.remove('hidden');
+            propertyBlock.classList.add('hidden');
+            // Сбрасываем скрытый чекбокс, чтобы он не влиял на цену
+            serviceProperty.checked = false; 
+        } else if (selectedType === 'type3') {
+            propertyBlock.classList.remove('hidden');
+            optionsBlock.classList.add('hidden');
+            // Сбрасываем скрытый селект
+            serviceOption.value = '0';
+        } else {
+            optionsBlock.classList.add('hidden');
+            propertyBlock.classList.add('hidden');
+            serviceOption.value = '0';
+            serviceProperty.checked = false;
+        }
+
+        // После смены интерфейса пересчитываем цену
+        calculateTotal();
+    }
+
+    // Функция расчета стоимости
+    function calculateTotal() {
+        // 1. Получаем количество (минимум 1)
+        let quantity = parseInt(quantityInput.value);
+        if (isNaN(quantity) || quantity < 1) quantity = 1;
+
+        // 2. Получаем базовую цену типа
+        let selectedType = 'type1';
+        radioButtons.forEach(radio => {
+            if (radio.checked) selectedType = radio.value;
+        });
+        let totalPrice = basePrices[selectedType];
+
+        // 3. Добавляем стоимость опции (если она видима и выбрана)
+        if (selectedType === 'type2') {
+            totalPrice += parseInt(serviceOption.value);
+        }
+
+        // 4. Добавляем стоимость свойства (если оно видимо и отмечено)
+        if (selectedType === 'type3' && serviceProperty.checked) {
+            totalPrice += 1500;
+        }
+
+        // 5. Итоговая стоимость = (цена с надбавками) * количество
+        const finalCost = totalPrice * quantity;
+
+        // Выводим результат без перезагрузки страницы
+        resultDiv.textContent = `Итого: ${finalCost} руб.`;
+    }
+
+    // --- Добавляем обработчики событий ---
+
+    // При изменении типа услуги (радиокнопки)
+    radioButtons.forEach(radio => {
+        radio.addEventListener('change', updateUI);
+    });
+
+    // При изменении количества, селекта или чекбокса
+    quantityInput.addEventListener('input', calculateTotal);
+    serviceOption.addEventListener('change', calculateTotal);
+    serviceProperty.addEventListener('change', calculateTotal);
+
+    // Инициализация при загрузке страницы (устанавливаем начальное состояние)
+    updateUI();
+
+</script>
+
+</body>
+</html>
